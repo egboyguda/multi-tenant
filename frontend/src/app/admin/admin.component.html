@@ -1,0 +1,315 @@
+<div class="admin-layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <span class="material-icons-outlined brand-icon">admin_panel_settings</span>
+      <h2>UEP <span class="highlight">Bite</span> <small>Admin</small></h2>
+    </div>
+    
+    <nav class="sidebar-nav">
+      <a (click)="switchTab('accounts')" class="nav-item" [class.active]="activeTab() === 'accounts'">
+        <span class="material-icons-outlined">manage_accounts</span>
+        Account Management
+      </a>
+      <a (click)="switchTab('restaurants')" class="nav-item" [class.active]="activeTab() === 'restaurants'">
+        <span class="material-icons-outlined">add_business</span>
+        Add Restaurant
+      </a>
+      <a (click)="switchTab('orders')" class="nav-item" [class.active]="activeTab() === 'orders'">
+        <span class="material-icons-outlined">receipt_long</span>
+        All Orders
+      </a>
+    </nav>
+    
+    <div class="sidebar-footer">
+      <a href="/" class="nav-item back-link">
+        <span class="material-icons-outlined">home</span>
+        Back to Store
+      </a>
+      <a (click)="logout()" class="nav-item logout">
+        <span class="material-icons-outlined">logout</span>
+        Logout
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="admin-content">
+    <header class="admin-topbar">
+      <div>
+        <h1 *ngIf="activeTab() === 'accounts'">Account Management</h1>
+        <h1 *ngIf="activeTab() === 'restaurants'">Add Restaurant Account</h1>
+        <h1 *ngIf="activeTab() === 'orders'">Platform Orders</h1>
+        <p class="subtitle">Welcome, {{ authService.currentUser()?.name || 'Admin' }}</p>
+      </div>
+      <div class="topbar-right">
+        <div class="mini-stats">
+          <div class="mini-stat">
+            <span class="material-icons-outlined">groups</span>
+            <strong>{{ metrics.totalUsers || 0 }}</strong> Users
+          </div>
+          <div class="mini-stat">
+            <span class="material-icons-outlined">storefront</span>
+            <strong>{{ metrics.totalRestaurants || 0 }}</strong> Restaurants
+          </div>
+          <div class="mini-stat">
+            <span class="material-icons-outlined">receipt_long</span>
+            <strong>{{ metrics.totalOrders || 0 }}</strong> Orders
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Loading -->
+    <div *ngIf="loading()" class="loading-state">
+      <div class="spinner"></div>
+      <p>Loading data...</p>
+    </div>
+
+    <!-- Error -->
+    <div *ngIf="!loading() && errorMsg" class="error-state">
+      <span class="material-icons-outlined">error_outline</span>
+      <p>{{ errorMsg }}</p>
+    </div>
+
+    <!-- ============= ACCOUNTS TAB ============= -->
+    <div *ngIf="activeTab() === 'accounts' && !loading()">
+      <!-- Success message -->
+      <div *ngIf="editSuccess" class="alert success">
+        <span class="material-icons-outlined">check_circle</span> {{ editSuccess }}
+      </div>
+
+      <section class="card-section">
+        <div class="section-header">
+          <h2>All Accounts ({{ users.length }})</h2>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" *ngIf="users.length > 0">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let user of users">
+                <td><strong>#{{ user.id }}</strong></td>
+                <td>{{ user.name }}</td>
+                <td>{{ user.email }}</td>
+                <td>
+                  <span class="role-badge" [ngClass]="getRoleBadgeClass(user.role)">
+                    {{ getRoleLabel(user.role) }}
+                  </span>
+                </td>
+                <td class="actions-cell">
+                  <button class="action-btn edit-btn" (click)="openEditUser(user)" title="Edit user">
+                    <span class="material-icons-outlined">edit</span>
+                  </button>
+                  <button class="action-btn delete-btn" (click)="deleteUser(user.id)" 
+                    [disabled]="user.role === 'ROLE_ADMIN'" 
+                    [title]="user.role === 'ROLE_ADMIN' ? 'Cannot delete admin' : 'Delete user'">
+                    <span class="material-icons-outlined">delete</span>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Edit User Modal -->
+      <div class="modal-overlay" *ngIf="editingUser" (click)="cancelEdit()">
+        <div class="modal-content" (click)="$event.stopPropagation()">
+          <div class="modal-header">
+            <h3>Edit User #{{ editingUser.id }}</h3>
+            <button class="close-btn" (click)="cancelEdit()">
+              <span class="material-icons-outlined">close</span>
+            </button>
+          </div>
+          <form (ngSubmit)="saveUser()" class="edit-form">
+            <div class="form-group">
+              <label>Name</label>
+              <input type="text" [(ngModel)]="editForm.name" name="name" required>
+            </div>
+            <div class="form-group">
+              <label>Email</label>
+              <input type="email" [(ngModel)]="editForm.email" name="email" required>
+            </div>
+            <div class="form-group">
+              <label>Role</label>
+              <select [(ngModel)]="editForm.role" name="role">
+                <option value="ROLE_USER">Customer</option>
+                <option value="ROLE_RESTAURANT">Restaurant Owner</option>
+                <option value="ROLE_ADMIN">Admin</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>New Password <span class="hint">(leave blank to keep current)</span></label>
+              <input type="password" [(ngModel)]="editForm.password" name="password" placeholder="Enter new password...">
+            </div>
+            <div *ngIf="editError" class="alert danger">{{ editError }}</div>
+            <div class="modal-actions">
+              <button type="button" class="btn-secondary" (click)="cancelEdit()">Cancel</button>
+              <button type="submit" class="btn-primary">Save Changes</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============= ADD RESTAURANT TAB ============= -->
+    <div *ngIf="activeTab() === 'restaurants' && !loading()">
+      <!-- Create restaurant form -->
+      <section class="card-section form-section">
+        <h2>
+          <span class="material-icons-outlined" style="vertical-align: middle; margin-right: 8px;">add_business</span>
+          Create New Restaurant Account
+        </h2>
+        <p class="form-desc">This will create a new owner account and link a restaurant to it. The owner can then log in and manage their menu, orders, and sales.</p>
+        
+        <form (ngSubmit)="createRestaurantAccount()" class="create-form">
+          <div class="form-section-label">Owner Details</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Owner Name</label>
+              <input type="text" [(ngModel)]="newRestaurant.ownerName" name="ownerName" required placeholder="e.g. Juan Dela Cruz">
+            </div>
+            <div class="form-group">
+              <label>Owner Email</label>
+              <input type="email" [(ngModel)]="newRestaurant.email" name="email" required placeholder="e.g. owner@restaurant.com">
+            </div>
+          </div>
+          <div class="form-group" style="max-width: 300px;">
+            <label>Password</label>
+            <input type="password" [(ngModel)]="newRestaurant.password" name="password" required placeholder="Login password">
+          </div>
+
+          <div class="form-section-label" style="margin-top: 24px;">Restaurant Details</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Restaurant Name</label>
+              <input type="text" [(ngModel)]="newRestaurant.restaurantName" name="restaurantName" required placeholder="e.g. Mang Inasal Express">
+            </div>
+            <div class="form-group">
+              <label>Tags / Cuisine</label>
+              <input type="text" [(ngModel)]="newRestaurant.tags" name="tags" placeholder="e.g. Filipino, Chicken, Grilled">
+            </div>
+          </div>
+          <div class="form-group" style="max-width: 200px;">
+            <label>Delivery Time</label>
+            <input type="text" [(ngModel)]="newRestaurant.deliveryTime" name="deliveryTime" placeholder="25-40 min">
+          </div>
+
+          <div *ngIf="createError" class="alert danger">
+            <span class="material-icons-outlined">error</span> {{ createError }}
+          </div>
+          <div *ngIf="createSuccess" class="alert success">
+            <span class="material-icons-outlined">check_circle</span> {{ createSuccess }}
+          </div>
+
+          <button type="submit" class="btn-primary" style="margin-top: 8px;">
+            <span class="material-icons-outlined">add</span>
+            Create Restaurant Account
+          </button>
+        </form>
+      </section>
+
+      <!-- Existing restaurants -->
+      <section class="card-section">
+        <div class="section-header">
+          <h2>Existing Restaurants ({{ restaurants.length }})</h2>
+        </div>
+        <div class="restaurant-list">
+          <div class="restaurant-row" *ngFor="let rest of restaurants">
+            <div class="restaurant-row-image" [style.backgroundImage]="'url(' + rest.image + ')'"></div>
+            <div class="restaurant-row-info">
+              <h4>{{ rest.name }}</h4>
+              <div class="restaurant-row-meta">
+                <span>⭐ {{ rest.rating }}</span>
+                <span>🕐 {{ rest.deliveryTime }}</span>
+                <span>🍽️ {{ rest.menuItemCount }} items</span>
+              </div>
+              <div class="restaurant-row-tags">
+                <span class="tag-pill" *ngFor="let tag of (rest.tags || '').split(',')">{{ tag.trim() }}</span>
+              </div>
+            </div>
+            <div class="restaurant-row-owner" *ngIf="rest.owner">
+              <span class="material-icons-outlined">person</span>
+              <div>
+                <strong>{{ rest.owner.name }}</strong>
+                <small>{{ rest.owner.email }}</small>
+              </div>
+            </div>
+          </div>
+          <div *ngIf="restaurants.length === 0" class="empty-state">
+            <span class="material-icons-outlined">store</span>
+            <p>No restaurants yet.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ============= ORDERS TAB ============= -->
+    <div *ngIf="activeTab() === 'orders' && !loading()">
+      <div class="filter-bar">
+        <label>Filter by Status:</label>
+        <select [(ngModel)]="orderStatusFilter" class="filter-select">
+          <option value="">All Orders ({{ orders.length }})</option>
+          <option *ngFor="let s of statusOptions" [value]="s">{{ s }}</option>
+        </select>
+      </div>
+
+      <section class="card-section">
+        <div class="table-wrap">
+          <table class="data-table" *ngIf="filteredOrders.length > 0">
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Customer</th>
+                <th>Restaurant</th>
+                <th>Items</th>
+                <th>Total</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th>Update</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let order of filteredOrders">
+                <td><strong>#{{ order.id }}</strong></td>
+                <td>
+                  <div class="customer-cell">
+                    <span class="customer-name">{{ order.user?.name || 'Unknown' }}</span>
+                    <span class="customer-email">{{ order.user?.email }}</span>
+                  </div>
+                </td>
+                <td>{{ order.restaurant?.name || 'N/A' }}</td>
+                <td>
+                  <span class="item-pill" *ngFor="let item of order.items">{{ item.quantity }}x {{ item.foodName }}</span>
+                </td>
+                <td><strong>₱{{ order.totalAmount | number:'1.2-2' }}</strong></td>
+                <td>{{ order.orderTime | date:'short' }}</td>
+                <td>
+                  <span class="status-badge" [ngClass]="getStatusClass(order.status)">{{ order.status }}</span>
+                </td>
+                <td>
+                  <select class="status-select" [value]="order.status" (change)="updateOrderStatus(order.id, $any($event.target).value)">
+                    <option *ngFor="let s of statusOptions" [value]="s" [selected]="s === order.status">{{ s }}</option>
+                  </select>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <div *ngIf="filteredOrders.length === 0" class="empty-state">
+            <span class="material-icons-outlined">inbox</span>
+            <p>No orders found.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+  </main>
+</div>

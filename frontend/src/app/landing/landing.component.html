@@ -1,0 +1,180 @@
+<!-- Navbar -->
+<nav class="navbar">
+  <div class="container nav-container">
+    <div class="brand">
+      <span class="material-icons-outlined brand-icon">restaurant_menu</span>
+      <h2>UEP<span class="highlight"> Bite</span></h2>
+    </div>
+    
+    <div class="search-bar">
+      <span class="material-icons-outlined">search</span>
+      <input type="text" placeholder="Search for food, cuisines or restaurants...">
+    </div>
+
+    <div class="nav-actions">
+      <button class="icon-btn" (click)="cartService.toggleCart()">
+        <span class="material-icons-outlined">shopping_cart</span>
+        <span class="badge" *ngIf="cartService.itemCount() > 0">{{cartService.itemCount()}}</span>
+      </button>
+      <button class="btn-primary login-btn" *ngIf="!authService.currentUser()" (click)="authService.toggleAuthModal()">Log In</button>
+      <div class="user-menu" *ngIf="authService.currentUser()" style="display: flex; align-items: center; gap: 10px; margin-left: 10px; font-weight: 500;">
+        <span class="material-icons-outlined" style="color: #FFA500;">account_circle</span>
+        <span>{{ authService.currentUser()?.email }}</span>
+        
+        <a *ngIf="authService.currentUser()?.role === 'ROLE_ADMIN'" routerLink="/admin" style="margin-left: 15px; color: #FFA500; text-decoration: none; display: flex; align-items: center; gap: 5px;">
+          <span class="material-icons-outlined" style="font-size: 1.1rem;">admin_panel_settings</span> Platform Admin
+        </a>
+        <a *ngIf="authService.currentUser()?.role === 'ROLE_RESTAURANT'" routerLink="/owner" style="margin-left: 15px; color: #FFA500; text-decoration: none; display: flex; align-items: center; gap: 5px;">
+          <span class="material-icons-outlined" style="font-size: 1.1rem;">storefront</span> Restaurant Panel
+        </a>
+        <a *ngIf="authService.currentUser()?.role === 'ROLE_USER'" routerLink="/dashboard" style="margin-left: 15px; color: #FFA500; text-decoration: none; display: flex; align-items: center; gap: 5px;">
+          <span class="material-icons-outlined" style="font-size: 1.1rem;">dashboard</span> Dashboard
+        </a>
+
+        <button class="icon-btn" (click)="authService.logout()" title="Logout" style="margin-left:15px;"><span class="material-icons-outlined">logout</span></button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- Hero Section -->
+<header class="hero">
+  <div class="container hero-content">
+    <div class="hero-text">
+      <h1>Delicious food,<br>delivered to your door.</h1>
+      <p>Explore top-rated restaurants, sweet deals, and local favorites instantly.</p>
+      
+      <div class="hero-search">
+        <span class="material-icons-outlined">location_on</span>
+        <input type="text" placeholder="Enter your delivery address">
+        <button class="btn-primary">Find Food</button>
+      </div>
+    </div>
+    <div class="hero-image">
+      <div class="image-wrapper">
+        <img src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=800&q=80" alt="Delicious Food Bowl">
+        <div class="floating-card rating-card">
+          <span class="material-icons-outlined star">star</span>
+          <div class="card-text">
+            <strong>4.8</strong>
+            <span>Top Rated</span>
+          </div>
+        </div>
+        <div class="floating-card delivery-card">
+          <span class="material-icons-outlined time">schedule</span>
+          <div class="card-text">
+            <strong>Fast</strong>
+            <span>Delivery</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- Main Content -->
+<main class="container main-content">
+  
+  <section class="categories-section">
+    <div class="section-header">
+      <h3>Popular Categories</h3>
+      <a href="#" class="view-all">View All <span class="material-icons-outlined">arrow_forward</span></a>
+    </div>
+    
+    <div class="category-pills">
+      <button 
+        *ngFor="let cat of categories" 
+        class="category-btn" 
+        [class.active]="activeCategory === cat"
+        (click)="setCategory(cat)">
+        {{cat}}
+      </button>
+    </div>
+  </section>
+
+  <section class="restaurants-section">
+    <div class="section-header">
+      <h3>Popular Dishes</h3>
+      <div class="filters">
+        <button class="filter-btn active">Delivery</button>
+        <button class="filter-btn">Pickup</button>
+      </div>
+    </div>
+
+    <div class="restaurant-grid">
+      <div class="restaurant-card" *ngFor="let dish of filteredDishes">
+        <div class="card-image-wrapper">
+          <img [src]="dish.image" [alt]="dish.name">
+          <div class="favorite-btn">
+            <span class="material-icons-outlined">favorite_border</span>
+          </div>
+          <div class="delivery-time">
+            ★ {{dish.rating}}
+          </div>
+        </div>
+        
+        <div class="card-body">
+          <div class="card-title-row">
+            <h4>{{dish.name}}</h4>
+            <div class="rating">
+              <span class="price-tag" style="font-weight: bold; color: #FFA500;">₱{{dish.price}}</span>
+            </div>
+          </div>
+          
+          <div class="card-tags">
+             <span class="tag" style="background: #eef2f5; font-size: 0.8rem; padding: 2px 8px; border-radius: 4px;">{{dish.restaurantName}}</span>
+             <span class="tag" *ngFor="let tag of dish.tags">{{tag}}</span>
+          </div>
+          
+          <div class="card-footer" style="margin-top: 15px;">
+             <button class="btn-primary" style="width: 100%; padding: 10px; font-size: 0.95rem; display:flex; align-items:center; justify-content:center; gap: 5px;" 
+                     (click)="cartService.addToCart(dish)">
+               <span class="material-icons-outlined" style="font-size: 1.1rem;">add_shopping_cart</span>
+               Add to Cart
+             </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- Footer -->
+<footer class="footer">
+  <div class="container footer-content">
+    <div class="footer-brand">
+      <div class="brand">
+        <span class="material-icons-outlined brand-icon">restaurant_menu</span>
+        <h2>UEP<span class="highlight"> Bite</span></h2>
+      </div>
+      <p>The best food delivery service in town. Crave it? We deliver it.</p>
+    </div>
+    <div class="footer-links">
+      <div class="link-group">
+        <h4>Company</h4>
+        <a href="#">About Us</a>
+        <a href="#">Careers</a>
+        <a href="#">Blog</a>
+      </div>
+      <div class="link-group">
+        <h4>Contact</h4>
+        <a href="#">Help & Support</a>
+        <a href="#">Partner with us</a>
+        <a href="#">Ride with us</a>
+      </div>
+      <div class="link-group">
+        <h4>Legal</h4>
+        <a href="#">Terms & Conditions</a>
+        <a href="#">Privacy Policy</a>
+        <a href="#">Cookies Policy</a>
+      </div>
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <p>&copy; 2026 UEP Bite. All rights reserved.</p>
+  </div>
+</footer>
+
+<app-cart></app-cart>
+<app-auth></app-auth>

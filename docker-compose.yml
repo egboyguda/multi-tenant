@@ -1,0 +1,89 @@
+# ============================================
+# UEP Bite Multi-Tenant Platform
+# Docker Compose - Full Stack
+# ============================================
+# Usage:
+#   docker compose up --build        (first time / rebuild)
+#   docker compose up -d             (background)
+#   docker compose down              (stop all)
+#   docker compose down -v           (stop + delete DB data)
+# ============================================
+
+services:
+  # ---- MySQL Database ----
+  db:
+    image: mysql:8.0
+    container_name: uepbite-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: guda
+      MYSQL_DATABASE: multi
+    ports:
+      - "3307:3306"   # Expose on 3307 to avoid conflicts with local MySQL
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-pguda"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 10
+    networks:
+      - uepbite-network
+
+  # ---- Spring Boot Backend ----
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: uepbite-backend
+    restart: unless-stopped
+    environment:
+      # Override Spring datasource to point to the 'db' container
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/multi?createDatabaseIfNotExist=true&allowPublicKeyRetrieval=true&useSSL=false
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: guda
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_JPA_SHOW_SQL: "false"
+      SPRING_SQL_INIT_MODE: always
+      SPRING_JPA_DEFER_DATASOURCE_INITIALIZATION: "true"
+    ports:
+      - "8081:8080"   # Expose on 8081 to avoid conflicts with local backend
+    volumes:
+      - uploads_data:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/food"]
+      interval: 30s
+      timeout: 10s
+      start_period: 90s
+      retries: 5
+    networks:
+      - uepbite-network
+
+  # ---- Angular Frontend (Nginx) ----
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: uepbite-frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      backend:
+        condition: service_started
+    networks:
+      - uepbite-network
+
+volumes:
+  db_data:
+    driver: local
+  uploads_data:
+    driver: local
+
+networks:
+  uepbite-network:
+    driver: bridge
