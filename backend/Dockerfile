@@ -33,9 +33,6 @@ RUN mkdir -p /app/uploads
 # Copy the built JAR from stage 1
 COPY --from=build /app/target/*.jar app.jar
 
-# Copy seed data uploads (if any exist)
-COPY uploads/ /app/uploads/
-
 # Expose port
 EXPOSE 8080
 
